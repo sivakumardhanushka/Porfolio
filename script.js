@@ -26,7 +26,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // 7. Initialize 3D Card Tilt Effects
     initTiltEffects();
 
-    // 8. Re-render icons if needed
+    // 8. Initialize explorable world map interaction
+    initWorldMapTilt();
+
+    // 9. Re-render icons if needed
     if (window.lucide) {
         window.lucide.createIcons();
     }
@@ -49,20 +52,20 @@ function initParticleCanvas() {
 
     let width, height;
 
-    // ---- EXACT USER CONFIGURATION ----
+    // ---- Light green and white background palette ----
     const CONFIG = {
-        bgCenter: '#1c3fa0',       // bright blue glow, center-left
-        bgEdge: '#060a24',         // near-black navy edges
-        nodeColor: '#e9edf6',      // mesh node/line color
-        lineOpacity: 0.35,
+        bgCenter: '#e4f2e4',
+        bgEdge: '#f7fbf7',
+        nodeColor: '#699872',
+        lineOpacity: 0.2,
         nodeRadius: 3,
         meshNodeCount: 40,
         meshRegionX: [0.05, 0.65], // fraction of width the mesh occupies
         meshRegionY: [0.05, 0.75],
         connectDistance: 130,
-        hexColor: 'rgba(255,255,255,0.05)',
+        hexColor: 'rgba(72,125,80,0.035)',
         hexSize: 44,
-        globeDotColor: 'rgba(255,255,255,0.85)',
+        globeDotColor: 'rgba(72,125,80,0.42)',
         globeDotSize: 3,
         globeRadius: 0.30          // fraction of min(width,height)
     };
@@ -208,7 +211,7 @@ function initParticleCanvas() {
                 const dist = Math.hypot(a.x - b.x, a.y - b.y);
                 if (dist < CONFIG.connectDistance) {
                     const alpha = CONFIG.lineOpacity * (1 - dist / CONFIG.connectDistance);
-                    meshCtx.strokeStyle = `rgba(233,237,246,${alpha})`;
+                    meshCtx.strokeStyle = `rgba(105,152,114,${alpha})`;
                     meshCtx.lineWidth = 0.7;
                     meshCtx.beginPath();
                     meshCtx.moveTo(a.x, a.y);
@@ -282,7 +285,7 @@ function initParticleCanvas() {
 
             globeCtx.beginPath();
             globeCtx.arc(posX, posY, size, 0, Math.PI * 2);
-            globeCtx.fillStyle = `rgba(255,255,255,${currentOpacity})`;
+            globeCtx.fillStyle = `rgba(72,125,80,${currentOpacity * 0.45})`;
             globeCtx.fill();
         }
     }
@@ -306,11 +309,12 @@ function initTypewriter() {
     if (!textElement) return;
 
     const words = [
-        'Full-Stack MERN Developer',
-        'IT Infrastructure Specialist',
-        'ERP & SAP Support Engineer',
-        'Network & Systems Enthusiast',
-        'React & Node.js Creator'
+        'Software Developer',
+        'Software Engineering Intern',
+        'Cybersecurity & DevOps',
+        'Full-Stack Developer',
+        'ERP & IFS Technologies',
+        'IFS Certified Practitioner'
     ];
 
     let wordIndex = 0;
@@ -413,7 +417,7 @@ const projectsData = {
     yoyo: {
         title: 'YoYo - MERN Stack E-Commerce Platform',
         category: 'Full-Stack MERN Application',
-        image: 'assets/ecommerce-websites.jpg',
+        image: 'assets/food-ecommerce.jpg',
         description: 'A comprehensive, feature-rich electronic commerce application engineered with MongoDB, Express, React, and Node.js. It delivers seamless user catalog browsing, state-managed shopping carts, dynamic inventory filtering, user profile authentication with JWT tokens, order management, and secure Stripe payment gateway integration.',
         features: [
             'End-to-End RESTful API architecture with Express and MongoDB / Mongoose',
@@ -538,7 +542,7 @@ function initProjectsSystem() {
                 <h2 style="font-size:1.85rem; font-weight:800; margin-bottom:1rem;">${data.title}</h2>
                 <p style="color:var(--text-secondary); line-height:1.75; font-size:1rem; margin-bottom:1.5rem;">${data.description}</p>
                 
-                <h4 style="font-size:1.15rem; font-weight:700; margin-bottom:0.75rem; color:#ffffff;">Key Architecture & Features</h4>
+                <h4 style="font-size:1.15rem; font-weight:700; margin-bottom:0.75rem; color:var(--text-primary);">Key Architecture & Features</h4>
                 <ul style="list-style:none; display:flex; flex-direction:column; gap:0.65rem; margin-bottom:1.75rem;">
                     ${data.features.map(f => `
                         <li style="display:flex; align-items:flex-start; gap:0.6rem; color:var(--text-secondary); font-size:0.95rem;">
@@ -548,7 +552,7 @@ function initProjectsSystem() {
                     `).join('')}
                 </ul>
 
-                <h4 style="font-size:1.15rem; font-weight:700; margin-bottom:0.75rem; color:#ffffff;">Technologies Used</h4>
+                <h4 style="font-size:1.15rem; font-weight:700; margin-bottom:0.75rem; color:var(--text-primary);">Technologies Used</h4>
                 <div style="display:flex; flex-wrap:wrap; gap:0.5rem; margin-bottom:2rem;">
                     ${data.techStack.map(t => `<span class="tech-tag" style="padding:0.4rem 0.85rem; font-size:0.85rem;">${t}</span>`).join('')}
                 </div>
@@ -706,7 +710,7 @@ function showToast(message) {
     const toast = document.createElement('div');
     toast.className = 'toast';
     toast.innerHTML = `
-        <i data-lucide="check" style="width:18px;height:18px;color:#34d399;"></i>
+        <i data-lucide="check" style="width:18px;height:18px;color:#228b4c;"></i>
         <span>${message}</span>
     `;
 
@@ -747,5 +751,28 @@ function initTiltEffects() {
         card.addEventListener('mouseleave', () => {
             card.style.transform = '';
         });
+    });
+}
+
+function initWorldMapTilt() {
+    const scene = document.getElementById('world-map-scene');
+    const map = scene?.querySelector('.world-map-art');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const finePointer = window.matchMedia('(pointer: fine)').matches;
+
+    if (!scene || !map || reducedMotion || !finePointer) return;
+
+    scene.addEventListener('pointermove', (event) => {
+        const bounds = scene.getBoundingClientRect();
+        const x = (event.clientX - bounds.left) / bounds.width - 0.5;
+        const y = (event.clientY - bounds.top) / bounds.height - 0.5;
+
+        map.style.setProperty('--scene-tilt-x', `${x * 3}deg`);
+        map.style.setProperty('--scene-tilt-y', `${y * -3}deg`);
+    });
+
+    scene.addEventListener('pointerleave', () => {
+        map.style.setProperty('--scene-tilt-x', '0deg');
+        map.style.setProperty('--scene-tilt-y', '0deg');
     });
 }
